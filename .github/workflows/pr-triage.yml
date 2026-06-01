@@ -1,0 +1,34 @@
+name: Pull Request Automated Triage Handler
+
+on:
+  pull_requests_target:
+    types: [opened, synchronized]
+
+jobs:
+  triage-and-welcome:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Label Ecosystem Changes Automatically
+      uses: actions/labeler@v4
+      with:
+        repo-token: "${{ secrets.GITHUB_TOKEN }}"
+        sync-labels: true
+
+    - name: Post Brand-Aligned Onboarding Feedback
+      uses: actions/github-script@v6
+      with:
+        script: |
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: `### 👁️ Thank you for contributing to gaze!
+            Our automated CI check engines are parsing your proposed modifications right now. 
+            
+            **Review Checklist for Contributors:**
+            - Ensure all local regular expression rules in \`gaze/engine/heuristics.py\` feature written unittests.
+            - Keep execution files free from heavy, blocking external packages to protect our <15ms startup target.
+            - Follow the Conventional Commits specifications (\`feat:\`, \`fix:\`, \`docs:\`).
+            
+            We appreciate you helping build the future of frictionless open-source terminal diagnostics!`
+          })

@@ -1,0 +1,64 @@
+name: Multi-Architecture Automated Release Distribution
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  compile-binaries:
+    name: Compile Native Binaries for ${{ matrix.target_os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target_os: linux
+            artifact_name: gaze-linux-amd64
+          - os: macos-latest
+            target_os: macos
+            artifact_name: gaze-darwin-universal
+
+    steps:
+    - name: Fetch Target Git Tag Source
+      uses: actions/checkout@v4
+
+    - name: Set Up Python Build Toolchains
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install PyInstaller Compilation Engine
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyinstaller click rich pyyaml pydantic PyQt6 httpx watchdog
+
+    - name: Compile Optimized Standalone Executable File
+      run: |
+        pyinstaller --onefile --name=${{ matrix.artifact_name }} gaze/main.py
+
+    - name: Stage Artifacts for Delivery Pipeline
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.artifact_name }}
+        path: dist/${{ matrix.artifact_name }}
+
+  publish-pypi:
+    name: Publish Production Packages to PyPI Registry
+    runs-on: ubuntu-latest
+    needs: compile-binaries
+    steps:
+    - name: Checkout Source Files
+      uses: actions/checkout@v4
+    - name: Initialize Packaging Framework
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: Build Wheel Distributions
+      run: |
+        pip install build
+        python -m build
+    - name: Upload Core Package Workspace to PyPI Registry
+      uses: pypa/github-action-pypi-publish@release/v1
+      with:
+        password: ${{ secrets.PYPI_API_TOKEN }}

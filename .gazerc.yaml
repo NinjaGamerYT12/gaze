@@ -1,0 +1,8 @@
+gaze:
+  provider: "openrouter"
+  model: "anthropic/claude-3.5-sonnet"
+  max_loops: 30
+  timeout_seconds: 45
+  git_auto_commit: true
+  git_remote_target: "origin"
+  git_branch_prefix: "gaze-autonomous-patch"

@@ -1,0 +1,39 @@
+name: Continuous Integration Validation Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+
+    steps:
+    - name: Fetch Repository Source
+      uses: actions/checkout@v4
+
+    - name: Instantiate Python Runtime Environment v${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Install Development Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install .
+        pip install ruff
+
+    - name: Execute Code Linting Check
+      run: |
+        ruff check .
+
+    - name: Run Core Test Harness Suite
+      run: |
+        python -m unittest discover -s tests
